@@ -118,6 +118,40 @@ describe('parseRouteHandlers ->', () => {
 });
 
 describe('getRoutes ->', () => {
+  test('should prepend service middleware to each route without changing the original lists', () => {
+    const first = () => {};
+    const second = () => {};
+    const actionOnly = () => {};
+    const service = {
+      name: 'users',
+      middleware: [first, second],
+      routes: {
+        'POST /users': 'createUser',
+        'GET /users': 'getUsers',
+      },
+      actions: {
+        createUser: {
+          middleware: [actionOnly],
+          handler() {},
+        },
+        getUsers() {},
+      },
+    };
+
+    const [create, list] = getRoutes(service);
+
+    expect(create.args).toEqual([
+      '/users',
+      first,
+      second,
+      actionOnly,
+      service[VirtualSymbol].createUser,
+    ]);
+    expect(list.args).toEqual(['/users', first, second, service[VirtualSymbol].getUsers]);
+    expect(service.middleware).toEqual([first, second]);
+    expect(service.actions.createUser.middleware).toEqual([actionOnly]);
+  });
+
   test('should return the correct routes', () => {
     const service = {
       name: 'users',

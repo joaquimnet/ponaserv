@@ -31,3 +31,9 @@ Routes are declared in the following format:
 ```
 
 The `HTTP_METHOD` can be any valid HTTP method. The `path` is the path of the route. The `actionName` is the name of the action that will handle the request.
+
+## Action errors
+
+If an action throws or returns a rejected promise, Ponaserv passes the error to
+Express via `next(error)`. Express uses its default error handler unless you
+register your own error middleware after `await ponaserv(app)`.

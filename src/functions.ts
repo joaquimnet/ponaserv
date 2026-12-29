@@ -100,6 +100,23 @@ export function parseRouteHandlers(service, routeName) {
   return [method, endpoint, middleware, actionHandler, actionName];
 }
 
+function wrapAction(handler) {
+  // Express uses the number of arguments to distinguish error handlers.
+  if (handler.length > 3) {
+    return handler;
+  }
+
+  // Express 4 does not forward rejected promises to its error handlers.
+  const handleAction = async (req, res, next) => {
+    try {
+      await handler(req, res, next);
+    } catch (error) {
+      next(error || new Error('Action rejected without a reason'));
+    }
+  };
+  return Object.defineProperty(handleAction, 'name', { value: handler.name });
+}
+
 export function getRoutes(service) {
   // rome-ignore lint/suspicious/noExplicitAny: <explanation>
   const routes: any[] = [];
@@ -113,9 +130,7 @@ export function getRoutes(service) {
       throw new Error(`Handler for action ${actionName} not found in service ${service.name}`);
     }
 
-    Object.defineProperty(handler, 'name', { value: handler.name });
-
-    routes.push({ method, args: [endpoint, ...middleware, handler] });
+    routes.push({ method, args: [endpoint, ...middleware, wrapAction(handler)] });
   }
 
   return routes;

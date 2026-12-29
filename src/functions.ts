@@ -95,7 +95,8 @@ export function parseRouteHandlers(service, routeName) {
   const actionObj = service.actions[actionName];
 
   const actionHandler = getActionHandler(actionName, service);
-  const middleware = getMiddleware(actionObj);
+  const serviceMiddleware = Array.isArray(service.middleware) ? service.middleware : [];
+  const middleware = [...serviceMiddleware, ...getMiddleware(actionObj)];
 
   return [method, endpoint, middleware, actionHandler, actionName];
 }

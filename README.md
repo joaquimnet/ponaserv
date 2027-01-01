@@ -19,23 +19,27 @@ Easily map routes to request handlers.
 
 ```javascript
 /* server.js */
-const { ponaserv } = require('ponaserv');
+const { default: ponaserv } = require('ponaserv');
 const express = require('express');
 const path = require('path');
 
 const app = express();
 
-ponaserv(app, { services: path.join(__dirname, 'services') });
-
-app.listen(3000, () => {
-  console.log('App listening on port 3000');
+ponaserv(app, { services: path.join(__dirname, 'services') }).then(() => {
+  app.listen(3000, () => {
+    console.log('App listening on port 3000');
+  });
 });
 ```
+
+To skip directory discovery, pass `{ autoload: false }` and call `loadService`
+on the result of `await ponaserv(app, options)`. See the
+[manual loading example](https://ponaserv.vercel.app/getting-started#load-services-manually).
 
 ## Service example
 
 ```javascript
-/* services/hello.js */
+/* services/hello.service.js */
 const express = require('express');
 
 module.exports = {

@@ -10,6 +10,10 @@ export interface PonaservOptions {
    */
   services?: string;
   /**
+   * Discover services from the directory on startup. Defaults to true.
+   */
+  autoload?: boolean;
+  /**
    * 404 handler.
    */
   404?: (req, res) => void;
@@ -20,36 +24,34 @@ export interface PonaservOptions {
 }
 
 export async function ponaserv(app: Express, options: PonaservOptions = {}) {
-  const serviceDir = options.services || join(root(), 'services');
   const e404 =
     options[404] && typeof options[404] === 'function'
       ? options[404]
       : (req, res) => res.status(404).json({ message: 'Not found' });
 
-  const services = await requireFiles(serviceDir);
+  // Keep services registered after startup ahead of the fallback handler.
+  const servicesRouter = Router();
+  const loadedServices: string[] = [];
 
-  const loadedServices = [];
-
-  for (const service of services) {
+  function loadService<T extends { name: string; routes?: Record<string, string> }>(service: T) {
     if (options.debug) {
       console.log(`PONA > Loading service ${service.name}`);
       if (loadedServices.includes(service.name)) {
         console.log(
           `PONA > ERROR: Service ${service.name} already loaded. Please change the name to be unique.`,
         );
-        continue;
+        return;
       }
-      loadedServices.push(service.name);
     }
 
     if (!service.routes) {
-      continue;
+      return;
     }
 
     const routes = getRoutes(service);
 
     if (!routes.length) {
-      continue;
+      return;
     }
 
     const router = Router();
@@ -59,7 +61,18 @@ export async function ponaserv(app: Express, options: PonaservOptions = {}) {
       }
       router[route.method](...route.args);
     });
-    app.use(router);
+    servicesRouter.use(router);
+    if (options.debug) {
+      loadedServices.push(service.name);
+    }
   }
+
+  if (options.autoload !== false) {
+    const services = await requireFiles(options.services || join(root(), 'services'));
+    services.forEach(loadService);
+  }
+
+  app.use(servicesRouter);
   app.use(e404);
+  return { loadService };
 }

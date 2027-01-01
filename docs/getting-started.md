@@ -16,13 +16,13 @@ Create a `server.js` file and add the following code:
 
 ```js
 const express = require('express');
-const ponaserv = require('ponaserv');
+const { default: ponaserv } = require('ponaserv');
 
 const app = express();
-ponaserv(app);
-
-app.listen(3000, () => {
-  console.log('Server started on port 3000');
+ponaserv(app).then(() => {
+  app.listen(3000, () => {
+    console.log('Server started on port 3000');
+  });
 });
 ```
 
@@ -33,7 +33,7 @@ With Ponaserv you can create services that are loaded automatically. You can cre
 Create a service file and add the following code:
 
 ```js
-# services/hello.service.js
+// services/hello.service.js
 
 module.exports = {
   name: 'hello',
@@ -49,6 +49,32 @@ module.exports = {
   },
 };
 ```
+
+## Load services manually
+
+If you already have the service objects in memory, set `autoload: false` to
+skip scanning the services directory. For example, you can choose which
+services to register for a particular app.
+
+```js
+const express = require('express');
+const { default: ponaserv } = require('ponaserv');
+const hello = require('./services/hello.service');
+
+async function start() {
+  const app = express();
+  const { loadService } = await ponaserv(app, { autoload: false });
+  loadService(hello);
+  app.listen(3000);
+}
+
+start().catch(console.error);
+```
+
+Call `loadService` once for each service object. It registers routes immediately,
+before the app's Ponaserv 404 handler. If you leave autoload enabled, services
+from the directory are registered first, followed by any services you load
+manually.
 
 ## Run your server
 
